@@ -4,13 +4,11 @@ package cli
 
 import (
 	"io"
+	"maps"
 	"strings"
 	"text/tabwriter"
 	"text/template"
 )
-
-// templatesSupported is true unless built with the urfave_cli_no_template tag.
-const templatesSupported = true
 
 // RootCommandHelpTemplate is the text template for the Default help topic.
 // cli.go uses text/template to render templates. You can
@@ -77,7 +75,7 @@ CATEGORY:
 DESCRIPTION:
    {{template "descriptionTemplate" .}}{{end}}{{if .VisibleCommands}}
 
-COMMANDS:{{template "visibleCommandTemplate" .}}{{end}}{{if .VisibleFlagCategories}}
+COMMANDS:{{template "visibleCommandCategoryTemplate" .}}{{end}}{{if .VisibleFlagCategories}}
 
 OPTIONS:{{template "visibleFlagCategoryTemplate" .}}{{else if .VisibleFlags}}
 
@@ -115,6 +113,7 @@ func DefaultPrintHelpCustom(out io.Writer, templ string, data any, customFuncs m
 		"nindent":        nindent,
 		"trim":           strings.TrimSpace,
 		"wrap":           func(input string, offset int) string { return wrap(input, offset, maxLineLength) },
+		"hangingIndent":  hangingIndent,
 		"offset":         offset,
 		"offsetCommands": offsetCommands,
 	}
@@ -128,9 +127,7 @@ func DefaultPrintHelpCustom(out io.Writer, templ string, data any, customFuncs m
 		}
 	}
 
-	for key, value := range customFuncs {
-		funcMap[key] = value
-	}
+	maps.Copy(funcMap, customFuncs)
 
 	w := tabwriter.NewWriter(out, 1, 8, 2, ' ', 0)
 	t := template.Must(template.New("help").Funcs(funcMap).Parse(templ))

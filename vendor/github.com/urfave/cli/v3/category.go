@@ -1,6 +1,6 @@
 package cli
 
-import "sort"
+import "slices"
 
 // CommandCategories interface allows for category manipulation
 type CommandCategories interface {
@@ -118,14 +118,11 @@ func newFlagCategoriesFromFlags(fs []Flag) FlagCategories {
 
 	if categorized {
 		for _, fl := range fs {
-			if cf, ok := fl.(CategorizableFlag); ok {
-				visible := false
-				if vf, ok := fl.(VisibleFlag); ok {
-					visible = vf.IsVisible()
-				}
-				if cf.GetCategory() == "" && visible {
-					fc.AddFlag("", fl)
-				}
+			if cf, ok := fl.(CategorizableFlag); ok && cf.GetCategory() != "" {
+				continue
+			}
+			if vf, ok := fl.(VisibleFlag); ok && vf.IsVisible() {
+				fc.AddFlag("", fl)
 			}
 		}
 	}
@@ -147,7 +144,7 @@ func (f *defaultFlagCategories) VisibleCategories() []VisibleFlagCategory {
 		catNames = append(catNames, name)
 	}
 
-	sort.Strings(catNames)
+	slices.Sort(catNames)
 
 	ret := make([]VisibleFlagCategory, len(catNames))
 	for i, name := range catNames {
@@ -184,7 +181,7 @@ func (fc *defaultVisibleFlagCategory) Flags() []Flag {
 		}
 	}
 
-	sort.Strings(vfNames)
+	slices.Sort(vfNames)
 
 	ret := make([]Flag, len(vfNames))
 	for i, flName := range vfNames {
